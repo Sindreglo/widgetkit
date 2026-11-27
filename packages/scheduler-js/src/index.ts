@@ -1,5 +1,7 @@
-import { timeToPercent, percentToTime, snapToInterval, clamp, assignSubRows, icons } from '@widgetkit/core';
+import { timeToPercent, percentToTime, snapToInterval, clamp, assignSubRows, icons, formatDate, toInputTime, isToday } from '@widgetkit/core';
 import type { Resource, TimelineItem } from '@widgetkit/core';
+import { ROW_HEIGHT, CREATE_HOLD_MS, AVATAR_COLORS, resourceColor, initials, formatDuration } from '@widgetkit/scheduler';
+import type { DragState, CreateState, EditDraft } from '@widgetkit/scheduler';
 import type {
   ItemCreateDetail,
   ItemClickDetail,
@@ -24,11 +26,6 @@ export type {
   ItemResizeStartDetail,
   ItemResizeEndDetail,
 };
-
-// ── Constants ──────────────────────────────────────────────────────────────
-const ROW_HEIGHT = 56;
-const CREATE_HOLD_MS = 400;
-const AVATAR_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#f97316'];
 
 // ── Public types ───────────────────────────────────────────────────────────
 export interface SchedulerOptions {
@@ -74,6 +71,15 @@ export interface SchedulerInstance {
 }
 
 // ── Internal state types ───────────────────────────────────────────────────
+interface CreatePending {
+  pointerId: number;
+  resourceId: string;
+  anchorTime: Date;
+  lastX: number;
+}
+
+interface CtxState { item: TimelineItem; x: number; y: number; }
+
 interface NormalizedOpts extends Required<Omit<SchedulerOptions,
   'onItemsChange' | 'onDateChange' | 'onZoomChange' | 'onItemCreate' | 'onItemClick' |
   'onItemDblClick' | 'onItemHover' | 'onItemContextMenu' | 'onItemDragStart' |
@@ -91,39 +97,6 @@ interface NormalizedOpts extends Required<Omit<SchedulerOptions,
   onItemDragEnd?: SchedulerOptions['onItemDragEnd'];
   onItemResizeStart?: SchedulerOptions['onItemResizeStart'];
   onItemResizeEnd?: SchedulerOptions['onItemResizeEnd'];
-}
-
-interface DragState {
-  item: TimelineItem;
-  pointerId: number;
-  offsetPercent: number;
-  targetResourceId: string;
-  targetStart: Date;
-  targetEnd: Date;
-  mode: 'move' | 'resize-left' | 'resize-right';
-}
-
-interface CreateState {
-  pointerId: number;
-  resourceId: string;
-  anchorTime: Date;
-  previewStart: Date;
-  previewEnd: Date;
-}
-
-interface CreatePending {
-  pointerId: number;
-  resourceId: string;
-  anchorTime: Date;
-  lastX: number;
-}
-
-interface CtxState { item: TimelineItem; x: number; y: number; }
-
-interface EditDraft {
-  id: string; name: string; resourceId: string;
-  startDate: string; startTime: string;
-  endDate: string; endTime: string;
 }
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -164,39 +137,6 @@ function normalizeOpts(o: SchedulerOptions): NormalizedOpts {
     onItemResizeStart: o.onItemResizeStart,
     onItemResizeEnd: o.onItemResizeEnd,
   };
-}
-
-function resourceColor(id: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
-
-function initials(name: string): string {
-  return name.split(/\s+/).map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
-}
-
-function formatDuration(item: TimelineItem): string {
-  const ms = item.end.getTime() - item.start.getTime();
-  const totalMinutes = Math.round(ms / 60_000);
-  const h = Math.floor(totalMinutes / 60);
-  const m = totalMinutes % 60;
-  if (h === 0) return `${m}m`;
-  if (m === 0) return `${h}h`;
-  return `${h}h ${m}m`;
-}
-
-function toInputDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function toInputTime(d: Date): string {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function isToday(date: Date): boolean {
-  const t = new Date();
-  return date.getFullYear() === t.getFullYear() && date.getMonth() === t.getMonth() && date.getDate() === t.getDate();
 }
 
 function esc(str: string): string {
@@ -292,7 +232,7 @@ export function createScheduler(container: HTMLElement, initialOptions: Schedule
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${icons.chevronRight}"/></svg>
           </button>
         </div>
-        <input type="date" class="tl-nav-date-input" value="${toInputDate(opts.date)}" tabindex="-1" />
+        <input type="date" class="tl-nav-date-input" value="${formatDate(opts.date)}" tabindex="-1" />
       ` : ''}
       ${opts.showZoomControls ? `
         <div class="tl-zoom-controls">
@@ -580,7 +520,7 @@ export function createScheduler(container: HTMLElement, initialOptions: Schedule
       if (isDouble) {
         opts.onItemDblClick?.({ item });
         if (!opts.readonly && opts.editable) {
-          editDraft = { id: item.id, name: item.name, resourceId: item.resourceId, startDate: toInputDate(item.start), startTime: toInputTime(item.start), endDate: toInputDate(item.end), endTime: toInputTime(item.end) };
+          editDraft = { id: item.id, name: item.name, resourceId: item.resourceId, startDate: formatDate(item.start), startTime: toInputTime(item.start), endDate: formatDate(item.end), endTime: toInputTime(item.end) };
           render();
         }
       } else {
@@ -879,7 +819,7 @@ export function createScheduler(container: HTMLElement, initialOptions: Schedule
   function ctxEdit() {
     if (!ctxState) return;
     const { item } = ctxState; ctxState = null;
-    editDraft = { id: item.id, name: item.name, resourceId: item.resourceId, startDate: toInputDate(item.start), startTime: toInputTime(item.start), endDate: toInputDate(item.end), endTime: toInputTime(item.end) };
+    editDraft = { id: item.id, name: item.name, resourceId: item.resourceId, startDate: formatDate(item.start), startTime: toInputTime(item.start), endDate: formatDate(item.end), endTime: toInputTime(item.end) };
     render();
   }
 

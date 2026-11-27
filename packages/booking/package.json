@@ -30,6 +30,9 @@
     "build": "tsup",
     "dev": "tsup --watch"
   },
+  "dependencies": {
+    "@widgetkit/core": "workspace:*"
+  },
   "devDependencies": {
     "tsup": "^8.3.0",
     "typescript": "^5.7.0"

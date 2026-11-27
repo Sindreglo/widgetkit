@@ -1,67 +1,12 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import type { TimelineItem } from '@widgetkit/core';
-import { timeToPercent, percentToTime, snapToInterval, clamp, assignSubRows, icons } from '@widgetkit/core';
+import { timeToPercent, percentToTime, snapToInterval, clamp, assignSubRows, icons, formatDate, toInputTime, isToday } from '@widgetkit/core';
+import { ROW_HEIGHT, CREATE_HOLD_MS, AVATAR_COLORS, resourceColor, initials } from '@widgetkit/scheduler';
+import type { DragState, CreateState, EditDraft } from '@widgetkit/scheduler';
 import type { TimelineSchedulerProps } from './types';
 import { TlGrid } from './TlGrid';
 import { TlItem } from './TlItem';
 import type { TlItemDragStartDetail, TlItemResizeStartDetail } from './TlItem';
-
-const ROW_HEIGHT = 56;
-const CREATE_HOLD_MS = 400;
-const AVATAR_COLORS = ['#6366f1', '#8b5cf6', '#ec4899', '#f59e0b', '#10b981', '#0ea5e9', '#f97316'];
-
-interface DragState {
-  item: TimelineItem;
-  pointerId: number;
-  offsetPercent: number;
-  targetResourceId: string;
-  targetStart: Date;
-  targetEnd: Date;
-  mode: 'move' | 'resize-left' | 'resize-right';
-}
-
-interface CreateState {
-  pointerId: number;
-  resourceId: string;
-  anchorTime: Date;
-  previewStart: Date;
-  previewEnd: Date;
-}
-
-interface EditDraft {
-  id: string;
-  name: string;
-  resourceId: string;
-  startDate: string;
-  startTime: string;
-  endDate: string;
-  endTime: string;
-}
-
-function resourceColor(id: string): string {
-  let hash = 0;
-  for (let i = 0; i < id.length; i++) hash = (hash * 31 + id.charCodeAt(i)) >>> 0;
-  return AVATAR_COLORS[hash % AVATAR_COLORS.length];
-}
-
-function initials(name: string): string {
-  return name.split(/\s+/).map(w => w[0] ?? '').join('').slice(0, 2).toUpperCase();
-}
-
-function toInputDate(d: Date): string {
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
-function toInputTime(d: Date): string {
-  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
-
-function isToday(date: Date): boolean {
-  const today = new Date();
-  return date.getFullYear() === today.getFullYear()
-    && date.getMonth() === today.getMonth()
-    && date.getDate() === today.getDate();
-}
 
 export function TimelineScheduler({
   resources,
@@ -194,9 +139,9 @@ export function TimelineScheduler({
         id: item.id,
         name: item.name,
         resourceId: item.resourceId,
-        startDate: toInputDate(item.start),
+        startDate: formatDate(item.start),
         startTime: toInputTime(item.start),
-        endDate: toInputDate(item.end),
+        endDate: formatDate(item.end),
         endTime: toInputTime(item.end),
       });
     }
@@ -460,9 +405,9 @@ export function TimelineScheduler({
       id: item.id,
       name: item.name,
       resourceId: item.resourceId,
-      startDate: toInputDate(item.start),
+      startDate: formatDate(item.start),
       startTime: toInputTime(item.start),
-      endDate: toInputDate(item.end),
+      endDate: formatDate(item.end),
       endTime: toInputTime(item.end),
     });
   }
@@ -516,7 +461,7 @@ export function TimelineScheduler({
                 ref={dateInputRef}
                 type="date"
                 className="tl-nav-date-input"
-                value={toInputDate(date)}
+                value={formatDate(date)}
                 onChange={handleNavDateChange}
                 tabIndex={-1}
               />

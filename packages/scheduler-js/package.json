@@ -33,8 +33,8 @@
     "dev": "tsup --watch"
   },
   "dependencies": {
-    "@widgetkit/core": "^0.0.3",
-    "@widgetkit/scheduler": "^0.0.2"
+    "@widgetkit/core": "workspace:*",
+    "@widgetkit/scheduler": "workspace:*"
   },
   "devDependencies": {
     "tsup": "^8.3.0",

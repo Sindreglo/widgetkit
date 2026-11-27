@@ -1,4 +1,7 @@
+import { formatDate, parseDate } from '@widgetkit/core';
 import type { AvailabilitySlot, TimeWindow } from './types';
+
+export { formatDate, parseDate };
 
 /** Parse 'HH:mm' into total minutes since midnight */
 export function parseTime(time: string): number {
@@ -63,13 +66,3 @@ export function buildMonthGrid(year: number, month: number): (string | null)[][]
   return weeks;
 }
 
-/** Format 'YYYY-MM-DD' → Date (local, no timezone shift) */
-export function parseDate(dateStr: string): Date {
-  const [y, m, d] = dateStr.split('-').map(Number);
-  return new Date(y, m - 1, d);
-}
-
-/** Format Date → 'YYYY-MM-DD' */
-export function formatDate(date: Date): string {
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
-}

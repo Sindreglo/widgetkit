@@ -166,6 +166,10 @@ importers:
         version: 5.9.3
 
   packages/booking:
+    dependencies:
+      '@widgetkit/core':
+        specifier: workspace:*
+        version: link:../core
     devDependencies:
       tsup:
         specifier: ^8.3.0
@@ -295,11 +299,11 @@ importers:
   packages/scheduler-js:
     dependencies:
       '@widgetkit/core':
-        specifier: ^0.0.3
-        version: 0.0.3
+        specifier: workspace:*
+        version: link:../core
       '@widgetkit/scheduler':
-        specifier: ^0.0.2
-        version: 0.0.2
+        specifier: workspace:*
+        version: link:../scheduler
     devDependencies:
       tsup:
         specifier: ^8.3.0
@@ -311,8 +315,8 @@ importers:
   packages/scheduler-react:
     dependencies:
       '@widgetkit/core':
-        specifier: ^0.0.3
-        version: 0.0.3
+        specifier: workspace:*
+        version: link:../core
       '@widgetkit/scheduler':
         specifier: workspace:*
         version: link:../scheduler
@@ -1481,9 +1485,6 @@ packages:
 
   '@widgetkit/core@0.0.3':
     resolution: {integrity: sha512-AgNAzU4skQjVnLWmkDOMaAm3TPu+4iTVt7kr717elVslNgjEbcviTxkQOzSVsY9c1tHib+gJCn7EBMhOTO5rRg==}
-
-  '@widgetkit/scheduler@0.0.2':
-    resolution: {integrity: sha512-Xe2pQUhzLUPo6x5qnj8VJeSNWu6R6rn+6MRQY+0WsVOfIGTxxBrLd+Kv7/Nl5YIFP6C44l9oA5x7r6QzMTEENA==}
 
   acorn@8.16.0:
     resolution: {integrity: sha512-UVJyE9MttOsBQIDKw1skb9nAwQuR5wuGD3+82K6JgJlm/Y+KI92oNsMNGZCYdDsVtRHSak0pcV5Dno5+4jh9sw==}
@@ -3472,10 +3473,6 @@ snapshots:
   '@widgetkit/booking@0.0.2': {}
 
   '@widgetkit/core@0.0.3': {}
-
-  '@widgetkit/scheduler@0.0.2':
-    dependencies:
-      '@widgetkit/core': 0.0.3
 
   acorn@8.16.0: {}
 

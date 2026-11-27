@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest';
-import { clamp, timeToPercent, percentToTime, snapToInterval } from './time';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { clamp, timeToPercent, percentToTime, snapToInterval, formatDate, parseDate, toInputTime, isToday } from './time';
 
 const base = new Date(2024, 3, 13); // April 13
 
@@ -79,5 +79,64 @@ describe('snapToInterval', () => {
     const snapped = snapToInterval(d, 15);
     expect(snapped.getHours()).toBe(10);
     expect(snapped.getMinutes()).toBe(0);
+  });
+});
+
+describe('formatDate', () => {
+  it('formats single-digit month and day with padding', () => {
+    expect(formatDate(new Date(2024, 0, 5))).toBe('2024-01-05');
+  });
+  it('formats double-digit month and day', () => {
+    expect(formatDate(new Date(2024, 11, 31))).toBe('2024-12-31');
+  });
+  it('round-trips with parseDate', () => {
+    const d = new Date(2025, 5, 15);
+    expect(formatDate(parseDate(formatDate(d)))).toBe(formatDate(d));
+  });
+});
+
+describe('parseDate', () => {
+  it('parses YYYY-MM-DD without timezone shift', () => {
+    const d = parseDate('2024-03-20');
+    expect(d.getFullYear()).toBe(2024);
+    expect(d.getMonth()).toBe(2);
+    expect(d.getDate()).toBe(20);
+  });
+  it('parses single-digit month and day', () => {
+    const d = parseDate('2024-01-05');
+    expect(d.getMonth()).toBe(0);
+    expect(d.getDate()).toBe(5);
+  });
+});
+
+describe('toInputTime', () => {
+  it('formats hours and minutes with padding', () => {
+    const d = new Date(2024, 0, 1); d.setHours(9, 5, 0, 0);
+    expect(toInputTime(d)).toBe('09:05');
+  });
+  it('formats double-digit hours and minutes', () => {
+    const d = new Date(2024, 0, 1); d.setHours(14, 30, 0, 0);
+    expect(toInputTime(d)).toBe('14:30');
+  });
+  it('formats midnight', () => {
+    const d = new Date(2024, 0, 1); d.setHours(0, 0, 0, 0);
+    expect(toInputTime(d)).toBe('00:00');
+  });
+});
+
+describe('isToday', () => {
+  afterEach(() => vi.useRealTimers());
+
+  it('returns true for today', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2024, 3, 13, 12, 0, 0));
+    expect(isToday(new Date(2024, 3, 13))).toBe(true);
+  });
+  it('returns false for yesterday', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2024, 3, 13, 12, 0, 0));
+    expect(isToday(new Date(2024, 3, 12))).toBe(false);
+  });
+  it('returns false for tomorrow', () => {
+    vi.useFakeTimers(); vi.setSystemTime(new Date(2024, 3, 13, 12, 0, 0));
+    expect(isToday(new Date(2024, 3, 14))).toBe(false);
   });
 });
